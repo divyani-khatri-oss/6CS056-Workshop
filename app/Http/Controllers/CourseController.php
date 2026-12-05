@@ -4,13 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
     public function index()
     {
-        $courses = Course::all();
+        $user = auth()->user();
+
+        if ($user->role === 'admin') {
+            $courses = Course::all();
+        } else {
+            $courses = $user->courses;
+        }
 
         return view('course.list', compact('courses'));
     }
@@ -25,7 +32,7 @@ class CourseController extends Controller
         $validated = $request->validate($this->rules());
         $validated['is_active'] = $request->boolean('is_active');
 
-        Course::create($validated);
+        $request->user()->courses()->create($validated);
 
         return redirect()
             ->route('courses.index')
@@ -34,16 +41,22 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.detail', compact('course'));
     }
 
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.edit', compact('course'));
     }
 
     public function update(Request $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $validated = $request->validate($this->rules());
         $validated['is_active'] = $request->boolean('is_active');
 
@@ -56,6 +69,8 @@ class CourseController extends Controller
 
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
